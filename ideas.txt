@@ -1,0 +1,7 @@
+1. I generated a 3D world with math   	Basic terrain
+2. My terrain looks too boring     	Multiple noise layers
+3. I added mountains and biomes	       Biome generation
+4. I made an infinite world	         Chunk generation
+5. I added rivers and erosion	    Hydraulic erosion
+6. I populated my world	Trees         rocks and vegetation
+7. I made the world explorable	      Player controller
