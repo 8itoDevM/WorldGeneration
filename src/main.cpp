@@ -6,12 +6,12 @@
 
 void SetShaderValues(Shader shader){
     int maxFogLoc = GetShaderLocation(shader, "maxFog");
-    float maxFog = 50.0f;
+    float maxFog = 100.0f;
 
     SetShaderValue(shader, maxFogLoc, &maxFog, SHADER_UNIFORM_FLOAT);
 
     int densityLoc = GetShaderLocation(shader, "density");
-    float density = 0.08f;
+    float density = 0.05f;
 
     SetShaderValue(shader, densityLoc, &density, SHADER_UNIFORM_FLOAT);
 }
@@ -101,6 +101,16 @@ int main(){
 
     Vector3 mapPosition = { -8.0f, 0.0f, -8.0f }; 
 
+    Mesh waterMeshPlane = GenMeshPlane(300, 300, 100, 100);
+    Model waterModelPlane = LoadModelFromMesh(waterMeshPlane);
+
+    Image image = GenImageColor(1, 1, BLUE);
+    Texture2D texture = LoadTextureFromImage(image);
+    UnloadImage(image);
+
+    waterModelPlane.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = texture;
+    waterModelPlane.materials[0].shader = shader;
+
     DisableCursor();
 
     UnloadImage(island);
@@ -116,7 +126,8 @@ int main(){
             BeginMode3D(camera);
 
                 DrawModel(model, mapPosition, 1.0f, WHITE);
-                DrawPlane({17.0f, 1.8f, 17.0f}, {300, 300}, BLUE);  
+                //DrawPlane({17.0f, 1.8f, 17.0f}, {300, 300}, BLUE);  
+                DrawModel(waterModelPlane, {17.0f, 1.8f, 17.0f}, 1.0f, BLUE);
 
             EndMode3D();
 
