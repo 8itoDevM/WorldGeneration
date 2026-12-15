@@ -4,6 +4,18 @@
 #include <filesystem>
 #include <iostream>
 
+void SetShaderValues(Shader shader){
+    int maxFogLoc = GetShaderLocation(shader, "maxFog");
+    float maxFog = 50.0f;
+
+    SetShaderValue(shader, maxFogLoc, &maxFog, SHADER_UNIFORM_FLOAT);
+
+    int densityLoc = GetShaderLocation(shader, "density");
+    float density = 0.08f;
+
+    SetShaderValue(shader, densityLoc, &density, SHADER_UNIFORM_FLOAT);
+}
+
 int main(){
     std::cout << "Working directory: "
               << std::filesystem::current_path() << std::endl;
@@ -13,7 +25,8 @@ int main(){
 
     InitWindow(screenWidth, screenHeight, "World Generation");
     
-    Shader shader = LoadShader("../../shaders/learning/vs.glsl", "../../shaders/learning/fs.glsl");
+    Shader shader = LoadShader("../../shaders/distance-based-fog/vs.glsl", "../../shaders/distance-based-fog/fs.glsl");
+    SetShaderValues(shader);
 
     Camera3D camera = { 0 };
     camera.position = {0.0f, 10.0f, 10.0f};
