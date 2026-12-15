@@ -35,6 +35,21 @@ int main(){
 
             float intensity = (fallOffColor.r / 255.0f) * (perlinColor.r / 255.0f);
 
+            float grassStart = 100.0f / 255.0f;
+            float grassEnd = 140.0f / 255.0f;
+            float mountainStart = 180.0f / 255.0f;
+
+            if (intensity > grassStart && intensity < mountainStart) {
+                float t = (intensity - grassStart) / (mountainStart - grassStart);
+
+                // Compress the grass elevation range
+                intensity = grassStart + t * (grassEnd - grassStart);
+            } else if (intensity >= mountainStart) {
+                // Preserve mountain elevations
+                intensity = grassEnd + (intensity - mountainStart) *
+                            ((1.0f - grassEnd) / (1.0f - mountainStart));
+            }
+
             unsigned char result = (unsigned char)(intensity * 255.0f);
 
             Color terrainColor;
@@ -43,11 +58,11 @@ int main(){
                 terrainColor = BLUE;
             } else if (result < 100){
                 terrainColor = BEIGE;
-            } else if (result < 150) {
+            } else if (result < 130) {
                 terrainColor = GREEN;
-            } else if (result < 180) {
+            } else if (result < 160) {
                 terrainColor = DARKGREEN;
-            } else if (result < 200){
+            } else if (result < 180){
                 terrainColor = GRAY;
             } else{
                 terrainColor = RAYWHITE;
@@ -63,7 +78,7 @@ int main(){
     // Upload the resulting image to the GPU
     Texture2D islandTexture = LoadTextureFromImage(islandColors);
 
-    Mesh mesh = GenMeshHeightmap(island, {50, 5, 50});
+    Mesh mesh = GenMeshHeightmap(island, {50, 6, 50});
     Model model = LoadModelFromMesh(mesh);
 
     model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = islandTexture;
