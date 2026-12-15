@@ -20,20 +20,58 @@ int main(){
     camera.fovy = 45.0f;                      
     camera.projection = CAMERA_PERSPECTIVE;    
 
-    //Image image = LoadImage("../../resources/heightmap.png");
-    Image image = GenImagePerlinNoise(screenWidth, screenHeight, 50, 50, 4.0f);
+    Image perlin = GenImagePerlinNoise(screenWidth, screenHeight, 100, 32, 4.0f);
+    Image fallOff = GenImageGradientRadial(screenWidth, screenHeight, 0.6f, WHITE, BLACK);
 
-    Texture2D texture = LoadTextureFromImage(image);    // VRAM
+    // Create an empty destination image
+    Image island = GenImageColor(screenWidth, screenHeight, BLACK);
+    Image islandColors = GenImageColor(screenWidth, screenHeight, WHITE);
 
-    Mesh mesh = GenMeshHeightmap(image, {50, 5, 50});
+    for (int x = 0; x < screenWidth; x++) {
+        for (int y = 0; y < screenHeight; y++) {
+
+            Color perlinColor = GetImageColor(perlin, x, y);
+            Color fallOffColor = GetImageColor(fallOff, x, y);
+
+            float intensity = (fallOffColor.r / 255.0f) * (perlinColor.r / 255.0f);
+
+            unsigned char result = (unsigned char)(intensity * 255.0f);
+
+            Color terrainColor;
+
+            if (result < 80){
+                terrainColor = BLUE;
+            } else if (result < 100){
+                terrainColor = BEIGE;
+            } else if (result < 150) {
+                terrainColor = GREEN;
+            } else if (result < 180) {
+                terrainColor = DARKGREEN;
+            } else if (result < 200){
+                terrainColor = GRAY;
+            } else{
+                terrainColor = RAYWHITE;
+            }
+
+            Color newColor = { result, result, result, 255 };
+
+            ImageDrawPixel(&island, x, y, newColor);
+            ImageDrawPixel(&islandColors, x, y, terrainColor);
+        }
+    }
+
+    // Upload the resulting image to the GPU
+    Texture2D islandTexture = LoadTextureFromImage(islandColors);
+
+    Mesh mesh = GenMeshHeightmap(island, {50, 5, 50});
     Model model = LoadModelFromMesh(mesh);
 
-    model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = texture;
+    model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = islandTexture;
     Vector3 mapPosition = { -8.0f, 0.0f, -8.0f }; 
 
     DisableCursor();
 
-    UnloadImage(image);
+    UnloadImage(island);
 
     SetTargetFPS(60);
 
@@ -45,15 +83,17 @@ int main(){
 
             BeginMode3D(camera);
 
-            DrawModel(model, mapPosition, 1.0f, RED);
+                DrawModel(model, mapPosition, 1.0f, WHITE);
 
-            DrawGrid(10, 1.0f);
             EndMode3D();
 
         EndDrawing();
     }
-    UnloadTexture(texture); 
+    UnloadTexture(islandTexture); 
     UnloadModel(model);  
+    UnloadImage(perlin);
+    UnloadImage(fallOff);
+    UnloadImage(island);
 
     CloseWindow();
 
