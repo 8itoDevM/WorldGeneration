@@ -8,11 +8,13 @@ int main(){
     std::cout << "Working directory: "
               << std::filesystem::current_path() << std::endl;
 
-    const int screenWidth = 800;
-    const int screenHeight = 600;
+    const int screenWidth = 1000;
+    const int screenHeight = 800;
 
     InitWindow(screenWidth, screenHeight, "World Generation");
     
+    Shader shader = LoadShader("../../shaders/learning/vs.glsl", "../../shaders/learning/fs.glsl");
+
     Camera3D camera = { 0 };
     camera.position = {0.0f, 10.0f, 10.0f};
     camera.target = { 0.0f, 0.0f, 0.0f}; 
@@ -82,6 +84,8 @@ int main(){
     Model model = LoadModelFromMesh(mesh);
 
     model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = islandTexture;
+    model.materials[0].shader = shader;
+
     Vector3 mapPosition = { -8.0f, 0.0f, -8.0f }; 
 
     DisableCursor();
@@ -99,6 +103,7 @@ int main(){
             BeginMode3D(camera);
 
                 DrawModel(model, mapPosition, 1.0f, WHITE);
+                DrawPlane({17.0f, 1.8f, 17.0f}, {300, 300}, BLUE);  
 
             EndMode3D();
 
@@ -107,8 +112,8 @@ int main(){
     UnloadTexture(islandTexture); 
     UnloadModel(model);  
     UnloadImage(perlin);
-    UnloadImage(fallOff);
-    UnloadImage(island);
+    UnloadImage(fallOff);    
+    UnloadShader(shader);
 
     CloseWindow();
 
