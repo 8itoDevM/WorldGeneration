@@ -3,17 +3,27 @@
 
 #include <filesystem>
 #include <iostream>
+#include <cmath>
 
-void SetShaderValues(Shader shader){
+void SetFogShaderValues(Shader shader){
     int maxFogLoc = GetShaderLocation(shader, "maxFog");
-    float maxFog = 100.0f;
+    float maxFog = 300.0f;
 
     SetShaderValue(shader, maxFogLoc, &maxFog, SHADER_UNIFORM_FLOAT);
 
     int densityLoc = GetShaderLocation(shader, "density");
-    float density = 0.05f;
+    float density = 0.02f;
 
     SetShaderValue(shader, densityLoc, &density, SHADER_UNIFORM_FLOAT);
+}
+
+void SetMapShaderValues(Shader shader){
+    SetFogShaderValues(shader);
+
+    
+    int ambientStrengthLoc = GetShaderLocation(shader, "ambientStrength");
+    float ambientStrength = 0.3f;
+    SetShaderValue(shader, ambientStrengthLoc, &ambientStrength, SHADER_UNIFORM_FLOAT);
 }
 
 int main(){
@@ -26,7 +36,12 @@ int main(){
     InitWindow(screenWidth, screenHeight, "World Generation");
     
     Shader shader = LoadShader("../../shaders/distance-based-fog/vs.glsl", "../../shaders/distance-based-fog/fs.glsl");
-    SetShaderValues(shader);
+    Shader mapshader = LoadShader("../../shaders/mapshader/vs.glsl", "../../shaders/mapshader/fs.glsl");
+    SetFogShaderValues(shader);
+    SetMapShaderValues(mapshader);
+
+    int lightDirectionLoc = GetShaderLocation(mapshader, "lightDirection");    
+    Vector3 lightDirection = {1.0, 1.0, 0.0};
 
     Camera3D camera = { 0 };
     camera.position = {0.0f, 10.0f, 10.0f};
@@ -35,7 +50,7 @@ int main(){
     camera.fovy = 45.0f;                      
     camera.projection = CAMERA_PERSPECTIVE;    
 
-    Image perlin = GenImagePerlinNoise(screenWidth, screenHeight, 100, 32, 4.0f);
+    Image perlin = GenImagePerlinNoise(screenWidth, screenHeight, 150, 132, 4.0f);
     Image fallOff = GenImageGradientRadial(screenWidth, screenHeight, 0.6f, WHITE, BLACK);
 
     // Create an empty destination image
@@ -97,7 +112,7 @@ int main(){
     Model model = LoadModelFromMesh(mesh);
 
     model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = islandTexture;
-    model.materials[0].shader = shader;
+    model.materials[0].shader = mapshader;
 
     Vector3 mapPosition = { -8.0f, 0.0f, -8.0f }; 
 
@@ -119,14 +134,23 @@ int main(){
 
     while(WindowShouldClose() == false){
         UpdateCamera(&camera, CAMERA_FREE);
+        
+        float time = (float)GetTime();
+
+        lightDirection = {
+            std::cos(time),
+            1.0f,
+            std::sin(time)
+        };
+        
+        SetShaderValue(mapshader, lightDirectionLoc, &lightDirection, SHADER_UNIFORM_VEC3);
 
         BeginDrawing();
-        ClearBackground(WHITE);
+        ClearBackground({ 179, 204, 255, 255 });
 
             BeginMode3D(camera);
 
                 DrawModel(model, mapPosition, 1.0f, WHITE);
-                //DrawPlane({17.0f, 1.8f, 17.0f}, {300, 300}, BLUE);  
                 DrawModel(waterModelPlane, {17.0f, 1.8f, 17.0f}, 1.0f, BLUE);
 
             EndMode3D();
@@ -138,6 +162,7 @@ int main(){
     UnloadImage(perlin);
     UnloadImage(fallOff);    
     UnloadShader(shader);
+    UnloadShader(mapshader);
 
     CloseWindow();
 
