@@ -1,10 +1,106 @@
 #include "raylib.h"
-#include <cstddef>
+#include "raymath.h"
 
+#include <cstddef>
 #include <filesystem>
 #include <iostream>
 #include <cmath>
 #include <vector>
+
+void GenerateSmoothNormals(Mesh& mesh, int mapWidth, int mapHeight, Vector3 meshSize)
+{
+    // One accumulator per actual heightmap grid position
+    std::vector<Vector3> accumulatedNormals(
+        mapWidth * mapHeight,
+        { 0.0f, 0.0f, 0.0f }
+    );
+
+    float spacingX = meshSize.x / (mapWidth - 1);
+    float spacingZ = meshSize.z / (mapHeight - 1);
+
+    // Convert a mesh vertex position into its heightmap grid index
+    auto GetGridIndex = [&](int vertexIndex)
+    {
+        float x = mesh.vertices[vertexIndex * 3 + 0];
+        float z = mesh.vertices[vertexIndex * 3 + 2];
+
+        int gridX = (int)std::round(x / spacingX);
+        int gridZ = (int)std::round(z / spacingZ);
+
+        return gridZ * mapWidth + gridX;
+    };
+
+    // Calculate and accumulate face normals
+    for (int i = 0; i < mesh.triangleCount; i++)
+    {
+        int index0 = i * 3 + 0;
+        int index1 = i * 3 + 1;
+        int index2 = i * 3 + 2;
+
+        Vector3 v0 = {
+            mesh.vertices[index0 * 3],
+            mesh.vertices[index0 * 3 + 1],
+            mesh.vertices[index0 * 3 + 2]
+        };
+
+        Vector3 v1 = {
+            mesh.vertices[index1 * 3],
+            mesh.vertices[index1 * 3 + 1],
+            mesh.vertices[index1 * 3 + 2]
+        };
+
+        Vector3 v2 = {
+            mesh.vertices[index2 * 3],
+            mesh.vertices[index2 * 3 + 1],
+            mesh.vertices[index2 * 3 + 2]
+        };
+
+        Vector3 edge1 = Vector3Subtract(v1, v0);
+        Vector3 edge2 = Vector3Subtract(v2, v0);
+
+        Vector3 faceNormal = Vector3CrossProduct(edge1, edge2);
+
+        if (faceNormal.y < 0.0f)
+            faceNormal = Vector3Negate(faceNormal);
+
+        // Find the actual grid positions of these vertices
+        int grid0 = GetGridIndex(index0);
+        int grid1 = GetGridIndex(index1);
+        int grid2 = GetGridIndex(index2);
+
+        // Accumulate normals using grid positions, not vertex indices
+        accumulatedNormals[grid0] = Vector3Add(accumulatedNormals[grid0], faceNormal);
+        accumulatedNormals[grid1] = Vector3Add(accumulatedNormals[grid1], faceNormal);
+        accumulatedNormals[grid2] = Vector3Add(accumulatedNormals[grid2], faceNormal);
+    }
+
+    // Assign the averaged normals to every duplicated vertex
+    for (int i = 0; i < mesh.vertexCount; i++)
+    {
+        int gridIndex = GetGridIndex(i);
+
+        Vector3 normal = accumulatedNormals[gridIndex];
+
+        if (Vector3LengthSqr(normal) > 0.000001f)
+            normal = Vector3Normalize(normal);
+        else
+            normal = { 0.0f, 1.0f, 0.0f };
+
+        mesh.normals[i * 3 + 0] = normal.x;
+        mesh.normals[i * 3 + 1] = normal.y;
+        mesh.normals[i * 3 + 2] = normal.z;
+    }
+
+    // Update the GPU normal buffer (buffer index 2 in Raylib)
+    UpdateMeshBuffer(
+        mesh,
+        2,
+        mesh.normals,
+        mesh.vertexCount * 3 * sizeof(float),
+        0
+    );
+}
+
 
 void SetFogShaderValues(Shader shader){
     int maxFogLoc = GetShaderLocation(shader, "maxFog");
@@ -45,7 +141,7 @@ int main(){
     Vector3 lightDirection = {1.0, 1.0, 0.0};
         
     SetShaderValue(mapshader, lightDirectionLoc, &lightDirection, SHADER_UNIFORM_VEC3);
-    
+
     Camera3D camera = { 0 };
     camera.position = {0.0f, 10.0f, 10.0f};
     camera.target = { 0.0f, 0.0f, 0.0f}; 
@@ -111,7 +207,12 @@ int main(){
     // Upload the resulting image to the GPU
     Texture2D islandTexture = LoadTextureFromImage(islandColors);
 
-    Mesh mesh = GenMeshHeightmap(island, {50, 6, 50});
+    Vector3 terrainSize = {50, 6, 50};
+
+    Mesh mesh = GenMeshHeightmap(island, terrainSize);
+
+    GenerateSmoothNormals(mesh, island.width, island.height, terrainSize);
+
     Model model = LoadModelFromMesh(mesh);
 
     model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = islandTexture;

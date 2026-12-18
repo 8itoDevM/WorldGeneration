@@ -15,7 +15,8 @@ uniform vec3 lightDirection;
 void main(){
     // Diffuse lighting
     vec3 normalizedLightDirection = normalize(lightDirection);
-    float lightIntensity = max(dot(fragWorldNormal, normalizedLightDirection), 0.0f);
+    vec3 normal = normalize(fragWorldNormal);
+    float lightIntensity = max(dot(normal, normalizedLightDirection), 0.0f);
 
     // Ambient lighting
     float indirect = min(ambientStrength + lightIntensity, 1.0f);
