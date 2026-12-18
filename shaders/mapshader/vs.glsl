@@ -8,10 +8,9 @@ uniform mat4 mvp;
 uniform mat4 matModel;
 uniform mat4 matView;
 
-
 out vec4 viewPosition;
 out vec2 fragTexCoord;
-out vec3 fragVertexNormal;
+out vec3 fragWorldNormal;
 
 void main(){
     fragTexCoord = vertexTexCoord;
@@ -19,7 +18,7 @@ void main(){
     vec3 worldNormal = mat3(matModel) * vertexNormal;
     worldNormal = normalize(worldNormal);
 
-    fragVertexNormal = worldNormal;
+    fragWorldNormal = worldNormal;
 
     vec4 worldPosition = matModel * vec4(vertexPosition, 1.0);
     viewPosition = matView * worldPosition;

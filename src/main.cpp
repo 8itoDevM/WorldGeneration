@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <iostream>
 #include <cmath>
+#include <vector>
 
 void SetFogShaderValues(Shader shader){
     int maxFogLoc = GetShaderLocation(shader, "maxFog");
@@ -42,7 +43,9 @@ int main(){
 
     int lightDirectionLoc = GetShaderLocation(mapshader, "lightDirection");    
     Vector3 lightDirection = {1.0, 1.0, 0.0};
-
+        
+    SetShaderValue(mapshader, lightDirectionLoc, &lightDirection, SHADER_UNIFORM_VEC3);
+    
     Camera3D camera = { 0 };
     camera.position = {0.0f, 10.0f, 10.0f};
     camera.target = { 0.0f, 0.0f, 0.0f}; 
@@ -134,16 +137,6 @@ int main(){
 
     while(WindowShouldClose() == false){
         UpdateCamera(&camera, CAMERA_FREE);
-        
-        float time = (float)GetTime();
-
-        lightDirection = {
-            std::cos(time),
-            1.0f,
-            std::sin(time)
-        };
-        
-        SetShaderValue(mapshader, lightDirectionLoc, &lightDirection, SHADER_UNIFORM_VEC3);
 
         BeginDrawing();
         ClearBackground({ 179, 204, 255, 255 });

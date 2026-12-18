@@ -4,7 +4,7 @@ out vec4 finalColor;
 
 in vec2 fragTexCoord;
 in vec4 viewPosition;
-in vec3 fragVertexNormal;
+in vec3 fragWorldNormal;
 
 uniform float maxFog;
 uniform float density;
@@ -15,8 +15,7 @@ uniform vec3 lightDirection;
 void main(){
     // Diffuse lighting
     vec3 normalizedLightDirection = normalize(lightDirection);
-    vec3 normal = normalize(fragVertexNormal);
-    float lightIntensity = max(dot(normal, normalizedLightDirection), 0.0f);
+    float lightIntensity = max(dot(fragWorldNormal, normalizedLightDirection), 0.0f);
 
     // Ambient lighting
     float indirect = min(ambientStrength + lightIntensity, 1.0f);
